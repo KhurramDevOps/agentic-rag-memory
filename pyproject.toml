@@ -1,0 +1,19 @@
+[project]
+name = "agentic-rag-memory"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "bcrypt==4.2.1",
+    "chromadb",
+    "google-genai",
+    "numpy",
+    "onnxruntime==1.16.3",
+    "pydantic",
+    "pypdf",
+    "pytest",
+    "python-dotenv",
+    "rank-bm25",
+    "streamlit",
+]
