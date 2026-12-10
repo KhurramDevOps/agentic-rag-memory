@@ -109,10 +109,9 @@ class ConversationManager:
                 new_summary = ""
 
         if not new_summary:
-            # Deterministic fallback summary if API is temporarily unavailable
-            new_summary = " | ".join(
-                f"{m['role']}: {m['content'][:120]}" for m in to_summarize
-            )
+            # Compact deterministic fallback: keep only first 45 chars of up to 4 turns
+            snippets = [f"- {m['role']}: {m['content'][:45]}..." for m in to_summarize[:4]]
+            new_summary = "\n".join(snippets)
 
         self.running_summary = new_summary
         self.messages = recent_kept
