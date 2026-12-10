@@ -38,7 +38,7 @@ class ConversationManager:
     )
     keep_recent_messages: int = 4
     model_name: str = field(
-        default_factory=lambda: os.getenv("CHAT_MODEL", "gemini-2.5-flash")
+        default_factory=lambda: os.getenv("CHAT_MODEL", "gemini-3.5-flash-lite")
     )
     messages: list[dict[str, str]] = field(default_factory=list)
     running_summary: str = ""
