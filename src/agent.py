@@ -1,5 +1,5 @@
 """Core Document Assistant Agent with RAG citations, strict refusals, SQLite memory, and compaction."""
-
+import time
 import os
 from dataclasses import dataclass, field
 from typing import Any
@@ -118,11 +118,21 @@ class DocumentAssistant:
 
         final_text = ""
         for _ in range(max_steps):
-            response = self.client.models.generate_content(
-                model=self.model_name,
-                contents=contents,
-                config=config,
-            )
+            response = None
+            for attempt in range(4):
+                try:
+                    response = self.client.models.generate_content(
+                        model=self.model_name,
+                        contents=contents,
+                        config=config,
+                    )
+                    break
+                except Exception as exc:
+                    if ("503" in str(exc) or "429" in str(exc)) and attempt < 3:
+                        time.sleep(4 * (attempt + 1))
+                        continue
+                    raise
+            assert response is not None
 
             candidate = response.candidates[0]
             contents.append(candidate.content)
