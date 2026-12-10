@@ -26,27 +26,26 @@
 ## System Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Ingestion ["1. Offline & Live Ingestion (src/ingest.py)"]
-        Docs["data/docs/<br/>(.md, .txt, .pdf)"] --> Chunker["Overlapping Chunker<br/>(500 chars / 100 overlap)"]
-        Chunker --> Embed["Gemini Embeddings<br/>(gemini-embedding-001)"]
-        Embed --> Chroma[("ChromaDB<br/>Persistent Vector Store")]
-    end
+flowchart TD
+    %% Top: User Entry
+    User(["<b>User</b><br/>Streamlit UI (app.py) / CLI"]) <-->|"1. Question & Cited Answer"| Agent["<b>DocumentAssistant</b><br/>Framework-Free ReAct Loop (src/agent.py)"]
 
-    subgraph Runtime ["2. Agent Runtime (src/agent.py)"]
-        UI["Streamlit UI (app.py)<br/>or CLI (src/agent.py)"] <--> Agent["DocumentAssistant<br/>(Framework-Free ReAct Loop)"]
-        Agent <-->|"Load at Start / CRUD"| SQLite[("SQLite User Memory<br/>memory.db")]
-        Agent <-->|"Token Budget Check"| Ctx["ConversationManager<br/>(src/context_manager.py)"]
-        Agent -->|"Bounded Tool Call"| Tools["AssistantToolbox<br/>(src/tools.py)"]
-    end
+    %% Middle: Agent Capabilities
+    Agent <-->|"2. User Profile"| Mem[("<b>SQLite Memory</b><br/>memory.db (src/memory.py)")]
+    Agent <-->|"3. Token Check"| Ctx["<b>ConversationManager</b><br/>Auto-Compaction (src/context_manager.py)"]
+    Agent <-->|"4. Hybrid Search"| Hybrid["<b>HybridRetriever (RRF)</b><br/>src/retriever.py"]
 
-    subgraph Search ["3. Hybrid Retrieval (src/retriever.py)"]
-        Tools --> Hybrid["HybridRetriever<br/>(Reciprocal Rank Fusion)"]
-        Hybrid --> Chroma
-        Hybrid --> BM25["BM25Okapi<br/>Lexical Index"]
-    end
+    %% Bottom: Search Indexes & Ingestion
+    Hybrid <-->|"Keyword"| BM25["<b>BM25Okapi</b><br/>Exact Code Index"]
+    Hybrid <-->|"Semantic"| Chroma[("<b>ChromaDB</b><br/>Vector Store")]
+
+    Docs["<b>Knowledge Base</b><br/>data/docs/ (.md, .txt, .pdf)"] -->|"Chunk (500) & Embed"| Chroma
+
+    %% Minimal, high-contrast styling (works in both GitHub Light & Dark mode)
+    style Agent stroke:#f59e0b,stroke-width:2.5px
+    style Chroma stroke:#3b82f6,stroke-width:2px
+    style Mem stroke:#10b981,stroke-width:2px
 ```
-
 ---
 
 ## Repository Structure
