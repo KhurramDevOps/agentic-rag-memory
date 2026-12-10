@@ -56,7 +56,8 @@ class HybridRetriever:
         self.refresh_bm25()
 
     def refresh_bm25(self) -> None:
-        """Load all stored chunks from ChromaDB to build the in-memory BM25 index."""
+        """Re-bind the ChromaDB collection and rebuild the in-memory BM25 index."""
+        self.collection = self.chroma_client.get_or_create_collection(name=self.collection.name)
         records = self.collection.get(include=["documents", "metadatas"])
         self._corpus_ids = records.get("ids", [])
         self._corpus_docs = records.get("documents", [])

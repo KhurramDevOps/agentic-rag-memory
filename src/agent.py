@@ -128,8 +128,14 @@ class DocumentAssistant:
                     )
                     break
                 except Exception as exc:
-                    if ("503" in str(exc) or "429" in str(exc)) and attempt < 3:
-                        time.sleep(4 * (attempt + 1))
+                    err_text = str(exc)
+                    status_code = getattr(exc, "code", None)
+                    is_transient = (
+                        status_code in {429, 500, 502, 503, 504}
+                        or any(k in err_text for k in ("503", "429", "UNAVAILABLE", "high demand"))
+                    )
+                    if is_transient and attempt < 3:
+                        time.sleep(3 * (attempt + 1))
                         continue
                     raise
             assert response is not None

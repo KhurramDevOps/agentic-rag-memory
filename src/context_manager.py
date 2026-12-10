@@ -81,18 +81,21 @@ class ConversationManager:
         return max(1, len(payload) // 4)
 
     def maybe_compact(self) -> CompactionEvent | None:
-        """Compact older messages into a summary if current history exceeds token_limit."""
+        """Compact older messages into a summary once history exceeds token_limit."""
         before_tokens = self.count_tokens()
-        if before_tokens <= self.token_limit or len(self.messages) <= self.keep_recent_messages:
+        keep_recent = 2 if self.token_limit < 500 else self.keep_recent_messages
+
+        # Wait until at least 2 messages can actually be compressed
+        if before_tokens <= self.token_limit or len(self.messages) < keep_recent + 2:
             return None
 
-        to_summarize = self.messages[: -self.keep_recent_messages]
-        recent_kept = self.messages[-self.keep_recent_messages :]
+        to_summarize = self.messages[:-keep_recent]
+        recent_kept = self.messages[-keep_recent:]
 
         transcript = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in to_summarize)
         prompt = (
-            "Summarize the conversation turns below into concise bullet points preserving all "
-            "user facts, document citations, IDs, numbers, and open questions. Do not invent facts.\n\n"
+            "Compress the conversation below into at most 2 ultra-concise sentences (under 35 words total). "
+            "Preserve only key user facts, IDs, and document names. Do not add filler.\n\n"
             f"Previous summary:\n{self.running_summary or 'None'}\n\n"
             f"New turns to fold in:\n{transcript}"
         )
@@ -109,9 +112,8 @@ class ConversationManager:
                 new_summary = ""
 
         if not new_summary:
-            # Compact deterministic fallback: keep only first 45 chars of up to 4 turns
-            snippets = [f"- {m['role']}: {m['content'][:45]}..." for m in to_summarize[:4]]
-            new_summary = "\n".join(snippets)
+            snippets = [f"{m['role']}: {m['content'][:40]}..." for m in to_summarize[:3]]
+            new_summary = " | ".join(snippets)
 
         self.running_summary = new_summary
         self.messages = recent_kept
@@ -129,7 +131,6 @@ class ConversationManager:
             f"(Saved {event.saved_tokens} tokens / {event.reduction_pct}%)"
         )
         return event
-
     def stats(self) -> dict[str, Any]:
         """Return current token budget stats for CLI/UI display."""
         current = self.count_tokens()
